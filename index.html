@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EASY LEARN ENGLISH ACADEMY</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f2f6fb; color: #1b2a41; }
+    header { background: #0b4f8a; color: #fff; padding: 20px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
+    main { padding: 16px; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+    li { padding: 6px 0; font-size: 16px; }
+    #status { font-weight: bold; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>EASY LEARN ENGLISH ACADEMY</h1>
+    <p>Learn Today, Lead Tomorrow</p>
+  </header>
+  <main>
+    <div class="card">
+      <div id="status">Connecting to database...</div>
+      <ul id="batches"></ul>
+    </div>
+  </main>
+  <script>
+    const SUPABASE_URL = "https://wqbkfdlmmpehbgkywasu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_RqJrLPZkPxc_jRNdGZ0EaQ_69w-OLGc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    async function testConnection() {
+      const status = document.getElementById("status");
+      const list = document.getElementById("batches");
+      const { data, error } = await db.from("batches").select("name").order("name");
+      if (error) {
+        status.textContent = "Connection FAILED: " + error.message;
+        return;
+      }
+      status.textContent = "Connected to database. Batches found: " + data.length;
+      data.forEach(function (b) {
+        const li = document.createElement("li");
+        li.textContent = b.name;
+        list.appendChild(li);
+      });
+    }
+    testConnection();
+  </script>
+</body>
+</html>
