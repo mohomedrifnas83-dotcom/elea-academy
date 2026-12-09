@@ -43,8 +43,26 @@
       status.textContent = "Connected to database. Batches found: " + data.length;
       data.forEach(function (b) {
         const li = document.createElement("li");
-        li.textContent = b.name;
-        list.appendChild(li);
+
+const button = document.createElement("button");
+button.textContent = b.name;
+button.type = "button";
+
+button.style.width = "100%";
+button.style.padding = "15px";
+button.style.margin = "8px 0";
+button.style.border = "none";
+button.style.borderRadius = "10px";
+button.style.background = "#0b4f8a";
+button.style.color = "white";
+button.style.fontSize = "18px";
+
+button.addEventListener("click", function () {
+    status.textContent = b.name + " selected successfully!";
+});
+
+li.appendChild(button);
+list.appendChild(li);
       });
     }
     testConnection();
