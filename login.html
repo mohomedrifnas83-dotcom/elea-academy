@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EASY LEARN ENGLISH ACADEMY - Login</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f2f6fb; color: #1b2a41; }
+    header { background: #0b4f8a; color: #fff; padding: 20px 16px; text-align: center; }
+    header h1 { margin: 0; font-size: 20px; }
+    header p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
+    main { padding: 16px; max-width: 520px; margin: 0 auto; }
+    .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.08); margin-bottom: 14px; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    label { display: block; margin: 12px 0 4px; font-size: 14px; font-weight: bold; }
+    input { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border: 1px solid #b8c4d6; border-radius: 8px; }
+    button { width: 100%; margin-top: 14px; background: #0b4f8a; color: #fff; border: 0; border-radius: 12px; padding: 14px; font-size: 17px; }
+    button:disabled { background: #7a93ad; }
+    button.approve { background: #0b6b2f; }
+    button.reject { background: #b00020; }
+    button.light { background: #5b6b80; }
+    .row { display: flex; gap: 10px; }
+    #msg { margin-top: 12px; font-weight: bold; color: #b00020; }
+    .info { font-size: 15px; line-height: 1.6; }
+    .info b { display: inline-block; min-width: 110px; }
+    .hidden { display: none; }
+    a { color: #0b4f8a; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>EASY LEARN ENGLISH ACADEMY</h1>
+    <p>Learn Today, Lead Tomorrow</p>
+  </header>
+  <main>
+
+    <div class="card" id="loginCard">
+      <h2>Login</h2>
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="email">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <button id="loginBtn">Login</button>
+      <div id="msg"></div>
+      <p><a href="index.html">New student? Register here</a></p>
+    </div>
+
+    <div id="appArea" class="hidden">
+      <div class="card">
+        <div id="welcome"></div>
+        <button class="light" id="logoutBtn">Logout</button>
+      </div>
+      <div id="content"></div>
+    </div>
+
+  </main>
+
+  <script>
+    const SUPABASE_URL = "https://wqbkfdlmmpehbgkywasu.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_RqJrLPZkPxc_jRNdGZ0EaQ_69w-OLGc";
+    const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    const $ = function (id) { return document.getElementById(id); };
+
+    function addCard(parent, title, text) {
+      const c = document.createElement("div");
+      c.className = "card";
+      if (title) {
+        const h = document.createElement("h2");
+        h.textContent = title;
+        c.appendChild(h);
+      }
+      if (text) {
+        const p = document.createElement("p");
+        p.textContent = text;
+        c.appendChild(p);
+      }
+      parent.appendChild(c);
+      return c;
+    }
+
+    function addLine(parent, label, value) {
+      const d = document.createElement("div");
+      d.className = "info";
+      const b = document.createElement("b");
+      b.textContent = label + ": ";
+      d.appendChild(b);
+      d.appendChild(document.createTextNode(value || "-"));
+      parent.appendChild(d);
+    }
+
+    async function showApp(user) {
+      const content = $("content");
+      content.innerHTML = "";
+      $("loginCard").classList.add("hidden");
+      $("appArea").classList.remove("hidden");
+
+      const res = await db.from("profiles").select("*").eq("id", user.id).single();
+      if (res.error || !res.data) {
+        $("welcome").textContent = "Could not load your profile.";
+        return;
+      }
+      const me = res.data;
+      $("welcome").textContent = "Welcome, " + me.full_name + " (" + me.student_code + ")";
+
+      if (me.role === "super_admin" && me.status === "active") {
+        await showAdmin(content);
+      } else if (me.status === "pending") {
+        addCard(content, "Pending Approval",
+          "Thank you for registering with EASY LEARN ENGLISH ACADEMY. Your account is currently under review by the Academy Administration. You will receive access to your classes once your account has been approved.");
+      } else if (me.status === "rejected") {
+        addCard(content, "Registration Not Approved",
+          "Your registration was not approved. Please contact the Academy.");
+      } else if (me.status === "active") {
+        addCard(content, "Student Dashboard",
+          "Your account is active. Your classes, lessons and homework will appear here soon.");
+      }
+    }
+
+    async function showAdmin(content) {
+      const box = addCard(content, "Pending Registrations", "");
+      const res = await db.from("profiles")
+        .select("id, student_code, full_name, date_of_birth, gender, student_mobile, guardian_mobile, email, address, previous_experience, registered_at, batches(name)")
+        .eq("status", "pending")
+        .eq("role", "student")
+        .order("registered_at", { ascending: true });
+
+      if (res.error) {
+        const p = document.createElement("p");
+        p.textContent = "Could not load: " + res.error.message;
+        box.appendChild(p);
+        return;
+      }
+      const p = document.createElement("p");
+      p.textContent = "Waiting for approval: " + res.data.length;
+      box.appendChild(p);
+
+      res.data.forEach(function (s) {
+        const c = document.createElement("div");
+        c.className = "card";
+        const h = document.createElement("h2");
+        h.textContent = s.full_name + " (" + s.student_code + ")";
+        c.appendChild(h);
+        addLine(c, "Batch", s.batches ? s.batches.name : "");
+        addLine(c, "Date of Birth", s.date_of_birth);
+        addLine(c, "Gender", s.gender);
+        addLine(c, "Student Mobile", s.student_mobile);
+        addLine(c, "Guardian Mobile", s.guardian_mobile);
+        addLine(c, "Email", s.email);
+        addLine(c, "Address", s.address);
+        addLine(c, "Experience", s.previous_experience);
+
+        const row = document.createElement("div");
+        row.className = "row";
+        const ok = document.createElement("button");
+        ok.className = "approve";
+        ok.textContent = "Approve";
+        const no = document.createElement("button");
+        no.className = "reject";
+        no.textContent = "Reject";
+        row.appendChild(ok);
+        row.appendChild(no);
+        c.appendChild(row);
+        content.appendChild(c);
+
+        ok.addEventListener("click", function () { decide(s.id, "active", ok, no); });
+        no.addEventListener("click", function () { decide(s.id, "rejected", ok, no); });
+      });
+    }
+
+    async function decide(id, newStatus, b1, b2) {
+      b1.disabled = true;
+      b2.disabled = true;
+      const res = await db.from("profiles").update({ status: newStatus }).eq("id", id).select();
+      if (res.error || !res.data || res.data.length === 0) {
+        alert("Could not update. " + (res.error ? res.error.message : "No permission."));
+        b1.disabled = false;
+        b2.disabled = false;
+        return;
+      }
+      const s = await db.auth.getSession();
+      if (s.data.session) { showApp(s.data.session.user); }
+    }
+
+    async function login() {
+      const msg = $("msg");
+      msg.textContent = "";
+      const email = $("email").value.trim();
+      const password = $("password").value;
+      if (!email || !password) {
+        msg.textContent = "Please enter email and password.";
+        return;
+      }
+      const btn = $("loginBtn");
+      btn.disabled = true;
+      btn.textContent = "Please wait...";
+      const res = await db.auth.signInWithPassword({ email: email, password: password });
+      btn.disabled = false;
+      btn.textContent = "Login";
+      if (res.error) {
+        msg.textContent = "Login failed: " + res.error.message;
+        return;
+      }
+      showApp(res.data.user);
+    }
+
+    async function logout() {
+      await db.auth.signOut();
+      $("appArea").classList.add("hidden");
+      $("loginCard").classList.remove("hidden");
+      $("password").value = "";
+    }
+
+    $("loginBtn").addEventListener("click", login);
+    $("logoutBtn").addEventListener("click", logout);
+
+    db.auth.getSession().then(function (r) {
+      if (r.data.session) { showApp(r.data.session.user); }
+    });
+  </script>
+</body>
+</html>
