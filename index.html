@@ -12,8 +12,12 @@
     header p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
     main { padding: 16px; }
     .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-    li { padding: 6px 0; font-size: 16px; }
-    #status { font-weight: bold; margin-bottom: 8px; }
+    #status { font-weight: bold; margin-bottom: 12px; }
+    #batches { list-style: none; margin: 0; padding: 0; }
+    #batches li { margin-bottom: 12px; }
+    .batch-btn { width: 100%; background: #0b4f8a; color: #fff; border: 0; border-radius: 12px; padding: 18px; font-size: 18px; }
+    .batch-btn:active { background: #083a66; }
+    #selected { margin-top: 8px; font-weight: bold; color: #0b6b2f; }
   </style>
 </head>
 <body>
@@ -25,6 +29,7 @@
     <div class="card">
       <div id="status">Connecting to database...</div>
       <ul id="batches"></ul>
+      <div id="selected"></div>
     </div>
   </main>
   <script>
@@ -32,9 +37,10 @@
     const SUPABASE_KEY = "sb_publishable_RqJrLPZkPxc_jRNdGZ0EaQ_69w-OLGc";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-    async function testConnection() {
+    async function loadBatches() {
       const status = document.getElementById("status");
       const list = document.getElementById("batches");
+      const selected = document.getElementById("selected");
       const { data, error } = await db.from("batches").select("name").order("name");
       if (error) {
         status.textContent = "Connection FAILED: " + error.message;
@@ -43,29 +49,17 @@
       status.textContent = "Connected to database. Batches found: " + data.length;
       data.forEach(function (b) {
         const li = document.createElement("li");
-
-const button = document.createElement("button");
-button.textContent = b.name;
-button.type = "button";
-
-button.style.width = "100%";
-button.style.padding = "15px";
-button.style.margin = "8px 0";
-button.style.border = "none";
-button.style.borderRadius = "10px";
-button.style.background = "#0b4f8a";
-button.style.color = "white";
-button.style.fontSize = "18px";
-
-button.addEventListener("click", function () {
-    status.textContent = b.name + " selected successfully!";
-});
-
-li.appendChild(button);
-list.appendChild(li);
+        const btn = document.createElement("button");
+        btn.className = "batch-btn";
+        btn.textContent = b.name;
+        btn.addEventListener("click", function () {
+          selected.textContent = b.name + " selected";
+        });
+        li.appendChild(btn);
+        list.appendChild(li);
       });
     }
-    testConnection();
+    loadBatches();
   </script>
 </body>
 </html>
