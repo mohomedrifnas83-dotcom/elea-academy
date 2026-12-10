@@ -3,21 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>EASY LEARN ENGLISH ACADEMY</title>
+  <title>EASY LEARN ENGLISH ACADEMY - Register</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body { font-family: Arial, sans-serif; margin: 0; background: #f2f6fb; color: #1b2a41; }
     header { background: #0b4f8a; color: #fff; padding: 20px 16px; text-align: center; }
     header h1 { margin: 0; font-size: 20px; }
     header p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
-    main { padding: 16px; }
+    main { padding: 16px; max-width: 520px; margin: 0 auto; }
     .card { background: #fff; border-radius: 12px; padding: 16px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-    #status { font-weight: bold; margin-bottom: 12px; }
-    #batches { list-style: none; margin: 0; padding: 0; }
-    #batches li { margin-bottom: 12px; }
-    .batch-btn { width: 100%; background: #0b4f8a; color: #fff; border: 0; border-radius: 12px; padding: 18px; font-size: 18px; }
-    .batch-btn:active { background: #083a66; }
-    #selected { margin-top: 8px; font-weight: bold; color: #0b6b2f; }
+    h2 { margin: 0 0 12px; font-size: 18px; }
+    label { display: block; margin: 12px 0 4px; font-size: 14px; font-weight: bold; }
+    input, select, textarea { width: 100%; box-sizing: border-box; padding: 12px; font-size: 16px; border: 1px solid #b8c4d6; border-radius: 8px; background: #fff; }
+    textarea { min-height: 70px; }
+    button { width: 100%; margin-top: 18px; background: #0b4f8a; color: #fff; border: 0; border-radius: 12px; padding: 16px; font-size: 18px; }
+    button:disabled { background: #7a93ad; }
+    #msg { margin-top: 12px; font-weight: bold; color: #b00020; }
+    #done h2 { color: #0b6b2f; }
+    #done p { line-height: 1.5; }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
@@ -26,39 +30,138 @@
     <p>Learn Today, Lead Tomorrow</p>
   </header>
   <main>
-    <div class="card">
-      <div id="status">Connecting to database...</div>
-      <ul id="batches"></ul>
-      <div id="selected"></div>
+    <div class="card" id="formCard">
+      <h2>Student Registration</h2>
+
+      <label for="full_name">Full Name</label>
+      <input id="full_name" type="text" autocomplete="name">
+
+      <label for="dob">Date of Birth</label>
+      <input id="dob" type="date">
+
+      <label for="gender">Gender</label>
+      <select id="gender">
+        <option value="">Select</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+      </select>
+
+      <label for="student_mobile">Student's Mobile Number</label>
+      <input id="student_mobile" type="tel" inputmode="tel">
+
+      <label for="guardian_mobile">Parent/Guardian Mobile Number</label>
+      <input id="guardian_mobile" type="tel" inputmode="tel">
+
+      <label for="email">Email Address (used for login)</label>
+      <input id="email" type="email" autocomplete="email">
+
+      <label for="password">Password (at least 8 characters)</label>
+      <input id="password" type="password" autocomplete="new-password">
+
+      <label for="address">Address</label>
+      <textarea id="address"></textarea>
+
+      <label for="batch">Select Class / Batch</label>
+      <select id="batch"><option value="">Loading...</option></select>
+
+      <label for="experience">Previous English Learning Experience</label>
+      <textarea id="experience"></textarea>
+
+      <button id="submitBtn">Register</button>
+      <div id="msg"></div>
+    </div>
+
+    <div class="card hidden" id="done">
+      <h2>Registration Received</h2>
+      <p id="studentId"></p>
+      <p>Thank you for registering with EASY LEARN ENGLISH ACADEMY. Your account is currently under review by the Academy Administration. You will receive access to your classes once your account has been approved.</p>
     </div>
   </main>
+
   <script>
     const SUPABASE_URL = "https://wqbkfdlmmpehbgkywasu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_RqJrLPZkPxc_jRNdGZ0EaQ_69w-OLGc";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
+    const $ = function (id) { return document.getElementById(id); };
+
     async function loadBatches() {
-      const status = document.getElementById("status");
-      const list = document.getElementById("batches");
-      const selected = document.getElementById("selected");
-      const { data, error } = await db.from("batches").select("name").order("name");
+      const sel = $("batch");
+      const { data, error } = await db.from("batches").select("id, name").order("name");
+      sel.innerHTML = "";
       if (error) {
-        status.textContent = "Connection FAILED: " + error.message;
+        sel.innerHTML = "<option value=''>Could not load batches</option>";
         return;
       }
-      status.textContent = "Connected to database. Batches found: " + data.length;
+      const first = document.createElement("option");
+      first.value = "";
+      first.textContent = "Select";
+      sel.appendChild(first);
       data.forEach(function (b) {
-        const li = document.createElement("li");
-        const btn = document.createElement("button");
-        btn.className = "batch-btn";
-        btn.textContent = b.name;
-        btn.addEventListener("click", function () {
-          selected.textContent = b.name + " selected";
-        });
-        li.appendChild(btn);
-        list.appendChild(li);
+        const o = document.createElement("option");
+        o.value = b.id;
+        o.textContent = b.name;
+        sel.appendChild(o);
       });
     }
+
+    async function register() {
+      const msg = $("msg");
+      msg.textContent = "";
+
+      const v = {
+        full_name: $("full_name").value.trim(),
+        date_of_birth: $("dob").value,
+        gender: $("gender").value,
+        student_mobile: $("student_mobile").value.trim(),
+        guardian_mobile: $("guardian_mobile").value.trim(),
+        address: $("address").value.trim(),
+        batch_id: $("batch").value,
+        previous_experience: $("experience").value.trim()
+      };
+      const email = $("email").value.trim();
+      const password = $("password").value;
+
+      if (!v.full_name || !v.date_of_birth || !v.gender || !v.student_mobile ||
+          !v.guardian_mobile || !v.address || !v.batch_id || !email) {
+        msg.textContent = "Please fill in all fields.";
+        return;
+      }
+      if (password.length < 8) {
+        msg.textContent = "Password must be at least 8 characters.";
+        return;
+      }
+
+      const btn = $("submitBtn");
+      btn.disabled = true;
+      btn.textContent = "Please wait...";
+
+      const { data, error } = await db.auth.signUp({
+        email: email,
+        password: password,
+        options: { data: v }
+      });
+
+      if (error) {
+        msg.textContent = "Registration failed: " + error.message;
+        btn.disabled = false;
+        btn.textContent = "Register";
+        return;
+      }
+
+      let code = "";
+      if (data.session && data.user) {
+        const res = await db.from("profiles").select("student_code").eq("id", data.user.id).single();
+        if (res.data) { code = res.data.student_code; }
+        await db.auth.signOut();
+      }
+
+      if (code) { $("studentId").textContent = "Your Student ID: " + code; }
+      $("formCard").classList.add("hidden");
+      $("done").classList.remove("hidden");
+    }
+
+    $("submitBtn").addEventListener("click", register);
     loadBatches();
   </script>
 </body>
