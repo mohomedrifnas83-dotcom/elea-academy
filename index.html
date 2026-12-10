@@ -22,6 +22,8 @@
     #done h2 { color: #0b6b2f; }
     #done p { line-height: 1.5; }
     .hidden { display: none; }
+    .hint { font-size: 13px; color: #5b6b80; margin-top: 4px; }
+    a { color: #0b4f8a; }
   </style>
 </head>
 <body>
@@ -47,16 +49,14 @@
       </select>
 
       <label for="student_mobile">Student's Mobile Number</label>
-      <input id="student_mobile" type="tel" inputmode="tel">
+      <input id="student_mobile" type="tel" inputmode="tel" placeholder="0771234567">
+      <div class="hint">You will use this number to login.</div>
+
+      <label for="password">Create a Password (at least 6 characters)</label>
+      <input id="password" type="password" autocomplete="new-password">
 
       <label for="guardian_mobile">Parent/Guardian Mobile Number</label>
       <input id="guardian_mobile" type="tel" inputmode="tel">
-
-      <label for="email">Email Address (used for login)</label>
-      <input id="email" type="email" autocomplete="email">
-
-      <label for="password">Password (at least 8 characters)</label>
-      <input id="password" type="password" autocomplete="new-password">
 
       <label for="address">Address</label>
       <textarea id="address"></textarea>
@@ -69,6 +69,7 @@
 
       <button id="submitBtn">Register</button>
       <div id="msg"></div>
+      <p><a href="login.html">Already registered? Login here</a></p>
     </div>
 
     <div class="card hidden" id="done">
@@ -81,9 +82,17 @@
   <script>
     const SUPABASE_URL = "https://wqbkfdlmmpehbgkywasu.supabase.co";
     const SUPABASE_KEY = "sb_publishable_RqJrLPZkPxc_jRNdGZ0EaQ_69w-OLGc";
+    const EMAIL_DOMAIN = "eleastudent.com";
     const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     const $ = function (id) { return document.getElementById(id); };
+
+    function normalizePhone(value) {
+      let d = String(value || "").replace(/\D/g, "");
+      if (d.indexOf("94") === 0 && d.length === 11) { d = "0" + d.slice(2); }
+      if (d.length === 9) { d = "0" + d; }
+      return /^0\d{9}$/.test(d) ? d : "";
+    }
 
     async function loadBatches() {
       const sel = $("batch");
@@ -109,50 +118,61 @@
       const msg = $("msg");
       msg.textContent = "";
 
+      const phone = normalizePhone($("student_mobile").value);
       const v = {
         full_name: $("full_name").value.trim(),
         date_of_birth: $("dob").value,
         gender: $("gender").value,
-        student_mobile: $("student_mobile").value.trim(),
+        student_mobile: phone,
         guardian_mobile: $("guardian_mobile").value.trim(),
         address: $("address").value.trim(),
         batch_id: $("batch").value,
         previous_experience: $("experience").value.trim()
       };
-      const email = $("email").value.trim();
       const password = $("password").value;
 
-      if (!v.full_name || !v.date_of_birth || !v.gender || !v.student_mobile ||
-          !v.guardian_mobile || !v.address || !v.batch_id || !email) {
+      if (!v.full_name || !v.date_of_birth || !v.gender ||
+          !v.guardian_mobile || !v.address || !v.batch_id) {
         msg.textContent = "Please fill in all fields.";
         return;
       }
-      if (password.length < 8) {
-        msg.textContent = "Password must be at least 8 characters.";
+      if (!phone) {
+        msg.textContent = "Please enter a valid mobile number, for example 0771234567.";
+        return;
+      }
+      if (password.length < 6) {
+        msg.textContent = "Password must be at least 6 characters.";
         return;
       }
 
+      const fakeEmail = phone + "@" + EMAIL_DOMAIN;
       const btn = $("submitBtn");
       btn.disabled = true;
       btn.textContent = "Please wait...";
 
-      const { data, error } = await db.auth.signUp({
-        email: email,
+      const res = await db.auth.signUp({
+        email: fakeEmail,
         password: password,
         options: { data: v }
       });
 
-      if (error) {
-        msg.textContent = "Registration failed: " + error.message;
+      if (res.error) {
+        const m = String(res.error.message || "");
+        if (m.toLowerCase().indexOf("already") !== -1) {
+          msg.textContent = "This mobile number is already registered. Please login, or contact the Academy.";
+        } else {
+          msg.textContent = "Registration failed: " + m;
+        }
         btn.disabled = false;
         btn.textContent = "Register";
         return;
       }
 
       let code = "";
-      if (data.session && data.user) {
-        const res = await db.from("profiles").select("student_code").eq("id", data.user.id).single();
-        if (res.data) { code = res.data.student_code; }
+      const s = await db.auth.signInWithPassword({ email: fakeEmail, password: password });
+      if (!s.error && s.data.user) {
+        const p = await db.from("profiles").select("student_code").eq("id", s.data.user.id).single();
+        if (p.data) { code = p.data.student_code; }
         await db.auth.signOut();
       }
 
